@@ -1,5 +1,7 @@
 # Personal Search
 
+[简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [English](README.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
+
 Personal Search lets you search your exported ChatGPT conversations and Google Search history by meaning. Describe what you remember—an idea, a question, or a topic—and retrieve relevant messages or past searches, even when you cannot recall the exact words.
 
 For example, a query such as `how I planned to organize my notes` can help you find an earlier discussion about a filing system. Results include the stored text, timestamp, source, similarity score, and metadata so you can inspect the original context.
@@ -29,7 +31,7 @@ With the default local setup, document text and queries are embedded by Ollama o
 
 ## Get started locally
 
-You need Go **1.23.3 or newer**, Make, `curl`, `jq`, a running Ollama service, and either Apple's `container` CLI or Docker with Compose. Run the following commands from the repository root.
+You need Bash, Go **1.23.3 or newer**, Make, `curl`, `jq`, a running Ollama service, and either Apple's `container` CLI or Docker with Compose. Run the following commands from the repository root.
 
 ### 1. Prepare the services
 
@@ -38,6 +40,8 @@ Pull the default embedding model into Ollama:
 ```sh
 ollama pull nomic-embed-text:latest
 ```
+
+Both runtime options publish ports 6333 and 6334. Restrict external access before importing private data.
 
 Start Qdrant using Apple's container runtime (the Makefile default). Its services must be running first:
 
@@ -105,6 +109,8 @@ go run ./cmd/ingest_google_search --archive /absolute/path/to/takeout.zip
 
 The ZIP importer infers the account from `Takeout/Google Account/*.SubscriberInfo.html` when available. Otherwise, supply `--account` with a stable account namespace. When importing a standalone HTML file, set `--account` explicitly to distinguish accounts. You can also pass a normalized Google Search JSON archive to `--archive`. Use `--max_docs 20` for a bounded first import; `--dry-run` validates the archive without contacting services.
 
+To verify the indexed count, run `curl -fsS "http://127.0.0.1:18080/status?source=google_search"`. Google checks every stored record for model compatibility on each search, so larger collections take longer to check.
+
 The default Google collection is `google_search`, using local `nomic-embed-text:latest`. The server started above already supports it: choose **Google Search** in the browser, or run:
 
 ```sh
@@ -166,6 +172,8 @@ Override settings on a Make command, such as `make chatgpt-server CHATGPT_SERVER
 ChatGPT ingestion extracts and normalizes message text, skipping system messages, empty records, and records without a valid timestamp. It indexes messages individually. For long inputs, Ollama embeds the first 1,500 and last 500 characters, joined by a separator; full normalized text remains stored for retrieval. Search uses vector similarity; keyword filtering and lexical boosting are not implemented.
 
 ## Development and further reading
+
+See [Contributing](CONTRIBUTING.md) for focused checks and pull request guidance.
 
 The source adapters live in [`internal/chatgpt`](internal/chatgpt) and [`internal/googlesearch`](internal/googlesearch). Shared document and filter types are in [`internal/model`](internal/model), embedding providers in [`internal/embed`](internal/embed), and database operations in [`internal/qdrant`](internal/qdrant). [`cmd/server`](cmd/server) serves the API and embedded UI; [`internal/searchmcp`](internal/searchmcp) implements the MCP tool.
 
